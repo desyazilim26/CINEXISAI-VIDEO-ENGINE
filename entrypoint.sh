@@ -46,19 +46,35 @@ else
   mkdir -p "$MODEL_ROOT" "$LORA_ROOT"
 fi
 
+model_valid() {
+  [ -s "$1" ] || return 1
+  python3 - "$1" <<'PY'
+import sys
+from safetensors import safe_open
+try:
+    with safe_open(sys.argv[1], framework="pt", device="cpu") as f:
+        if not f.keys():
+            raise ValueError("empty model")
+except Exception as e:
+    print(f"Invalid model {sys.argv[1]}: {e}", file=sys.stderr)
+    sys.exit(1)
+PY
+}
+
 download_if_missing() {
   local url="$1"
   local dest="$2"
-
-  if [ -s "$dest" ]; then
-    echo "Found $(basename "$dest")"
+  local tmp="${dest}.part"
+  if model_valid "$dest"; then
+    echo "Verified $(basename "$dest")"
     return 0
   fi
-
-  echo "Downloading $(basename "$dest")"
+  echo "Repairing or downloading $(basename "$dest")"
   mkdir -p "$(dirname "$dest")"
-  curl -L --fail --retry 8 --retry-delay 5 --retry-connrefused \
-    --output "$dest" --continue-at - "$url"
+  rm -f -- "$dest" "$tmp"
+  curl -L --fail --retry 8 --retry-delay 5 --retry-connrefused --output "$tmp" "$url"
+  model_valid "$tmp" || { rm -f -- "$tmp"; return 1; }
+  mv -f -- "$tmp" "$dest"
 }
 
 if [ "${NOVA_SKIP_MODEL_DOWNLOAD:-0}" != "1" ]; then
@@ -111,7 +127,7 @@ else
     "${MODEL_ROOT}/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors"
     "${MODEL_ROOT}/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
     "${MODEL_ROOT}/vae/wan_2.1_vae.safetensors"
-    "${MODEL_ROOT}/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+    "${MODEL_ROOT}/text_encoders/umt5_xxl_fp16.safetensors"
     "${MODEL_ROOT}/clip_vision/clip_vision_h.safetensors"
     "${LORA_ROOT}/masturbationv1dtwr-high-t2v-wan22.safetensors"
     "${LORA_ROOT}/masturbationv1dtwr-low-t2v-wan22.safetensors"
@@ -124,7 +140,7 @@ else
   )
   MISSING=0
   for f in "${REQUIRED[@]}"; do
-    if [ ! -s "$f" ]; then
+    if ! model_valid "$f"; then
       MISSING=1
       break
     fi
