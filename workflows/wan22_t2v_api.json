@@ -110,7 +110,7 @@
   },
   "193": {
     "inputs": {
-      "strength_1": 1.0,
+      "strength_1": 1,
       "strength_2": 1,
       "crop": "center",
       "combine_embeds": "average",
@@ -138,7 +138,7 @@
         "570",
         0
       ],
-      "shift": 9.0,
+      "shift": 9,
       "seed": "__SEED__",
       "force_offload": true,
       "scheduler": "__SCHEDULER__",
@@ -153,7 +153,7 @@
       ],
       "add_noise_to_samples": true,
       "model": [
-        "556",
+        "555",
         0
       ],
       "image_embeds": [
@@ -193,23 +193,6 @@
     },
     "class_type": "LoadImage"
   },
-  "279": {
-    "inputs": {
-      "lora_0": "masturbationv1dtwr-high-t2v-wan22.safetensors",
-      "strength_0": 1.0,
-      "lora_1": "wan22-action-missionary-pov-t2v-high.safetensors",
-      "strength_1": 1.0,
-      "lora_2": "wan22-action-doggystyle-t2v-14b-high.safetensors",
-      "strength_2": 1.0,
-      "lora_3": "wan22-action-orgasm-t2v-14b-high.safetensors",
-      "strength_3": 1.0,
-      "lora_4": "none",
-      "strength_4": 1.0,
-      "low_mem_load": false,
-      "merge_loras": false
-    },
-    "class_type": "WanVideoLoraSelectMulti"
-  },
   "498": {
     "inputs": {
       "context_schedule": "static_standard",
@@ -228,8 +211,8 @@
         "569",
         0
       ],
-      "cfg": 1.0,
-      "shift": 9.0,
+      "cfg": 1,
+      "shift": 9,
       "seed": "__SEED__",
       "force_offload": true,
       "scheduler": "__SCHEDULER__",
@@ -244,7 +227,7 @@
       "end_step": -1,
       "add_noise_to_samples": false,
       "model": [
-        "552",
+        "549",
         0
       ],
       "image_embeds": [
@@ -323,36 +306,6 @@
     },
     "class_type": "WanVideoModelLoader"
   },
-  "552": {
-    "inputs": {
-      "model": [
-        "549",
-        0
-      ],
-      "lora": [
-        "553",
-        0
-      ]
-    },
-    "class_type": "WanVideoSetLoRAs"
-  },
-  "553": {
-    "inputs": {
-      "lora_0": "masturbationv1dtwr-low-t2v-wan22.safetensors",
-      "strength_0": 1.0,
-      "lora_1": "wan22-action-missionary-pov-t2v-low.safetensors",
-      "strength_1": 1.0,
-      "lora_2": "wan22-action-doggystyle-t2v-14b-low.safetensors",
-      "strength_2": 1.0,
-      "lora_3": "wan22-action-orgasm-t2v-14b-low.safetensors",
-      "strength_3": 1.0,
-      "lora_4": "none",
-      "strength_4": 1.0,
-      "low_mem_load": false,
-      "merge_loras": false
-    },
-    "class_type": "WanVideoLoraSelectMulti"
-  },
   "555": {
     "inputs": {
       "model": [
@@ -361,19 +314,6 @@
       ]
     },
     "class_type": "WanVideoSetBlockSwap"
-  },
-  "556": {
-    "inputs": {
-      "model": [
-        "555",
-        0
-      ],
-      "lora": [
-        "279",
-        0
-      ]
-    },
-    "class_type": "WanVideoSetLoRAs"
   },
   "569": {
     "inputs": {
