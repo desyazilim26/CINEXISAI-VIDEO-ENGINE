@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -Eeuo pipefail
 
 # Error trap
 trap 'echo "❌ Error on line $LINENO. Command exited with status $?"' ERR
@@ -19,29 +19,29 @@ if [ -d /runpod-volume ]; then
   if [ -e /comfyui/models ] && [ ! -L /comfyui/models ]; then
     mv /comfyui/models "/comfyui/models.local.$(date +%s)"
   fi
-  ln -sfn "$MODEL_ROOT" /comfyui/models
+  ln -sfnT "$MODEL_ROOT" /comfyui/models
 
   if [ -e /comfyui/models/loras ] && [ ! -L /comfyui/models/loras ]; then
     mv /comfyui/models/loras "/comfyui/models/loras.local.$(date +%s)"
   fi
-  ln -sfn "$LORA_ROOT" /comfyui/models/loras
+  ln -sfnT "$LORA_ROOT" /comfyui/models/loras
 
 elif [ -d /workspace ]; then
   # Some RunPod templates mount the volume at /workspace; normalize to expected path
   mkdir -p /workspace/models /workspace/loras
   MODEL_ROOT="/workspace/models"
   LORA_ROOT="/workspace/loras"
-  ln -sfn /workspace /runpod-volume
+  ln -sfnT /workspace /runpod-volume
 
   if [ -e /comfyui/models ] && [ ! -L /comfyui/models ]; then
     mv /comfyui/models "/comfyui/models.local.$(date +%s)"
   fi
-  ln -sfn "$MODEL_ROOT" /comfyui/models
+  ln -sfnT "$MODEL_ROOT" /comfyui/models
 
   if [ -e /comfyui/models/loras ] && [ ! -L /comfyui/models/loras ]; then
     mv /comfyui/models/loras "/comfyui/models/loras.local.$(date +%s)"
   fi
-  ln -sfn "$LORA_ROOT" /comfyui/models/loras
+  ln -sfnT "$LORA_ROOT" /comfyui/models/loras
 else
   mkdir -p "$MODEL_ROOT" "$LORA_ROOT"
 fi
@@ -77,7 +77,6 @@ download_if_missing() {
   mv -f -- "$tmp" "$dest"
 }
 
-if [ "${NOVA_SKIP_MODEL_DOWNLOAD:-0}" != "1" ]; then
   WAN_BASE="https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files"
   WAN_BASE_21="https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files"
 
@@ -97,83 +96,20 @@ if [ "${NOVA_SKIP_MODEL_DOWNLOAD:-0}" != "1" ]; then
     "${WAN_BASE_21}/clip_vision/clip_vision_h.safetensors" \
     "${MODEL_ROOT}/clip_vision/clip_vision_h.safetensors"
 
-  # Preload T2V LoRAs (4 pairs) for 14B without needing a volume
-  download_if_missing \
-    "https://huggingface.co/wolfer45/masturbationv1dtwr-high-t2v-wan22/resolve/main/masturbationv1dtwr-high-t2v-wan22.safetensors" \
-    "${LORA_ROOT}/masturbationv1dtwr-high-t2v-wan22.safetensors"
-  download_if_missing \
-    "https://huggingface.co/wolfer45/masturbationv1dtwr-low-t2v-wan22/resolve/main/masturbationv1dtwr-low-t2v-wan22.safetensors" \
-    "${LORA_ROOT}/masturbationv1dtwr-low-t2v-wan22.safetensors"
-  download_if_missing \
-    "https://huggingface.co/wangkanai/wan22-fp8-t2v-loras-nsfw/resolve/main/loras/wan/wan22-action-missionary-pov-t2v-high.safetensors" \
-    "${LORA_ROOT}/wan22-action-missionary-pov-t2v-high.safetensors"
-  download_if_missing \
-    "https://huggingface.co/wangkanai/wan22-fp8-t2v-loras-nsfw/resolve/main/loras/wan/wan22-action-missionary-pov-t2v-low.safetensors" \
-    "${LORA_ROOT}/wan22-action-missionary-pov-t2v-low.safetensors"
-  download_if_missing \
-    "https://huggingface.co/wangkanai/wan22-fp8-t2v-loras-nsfw/resolve/main/loras/wan/wan22-action-doggystyle-t2v-14b-high.safetensors" \
-    "${LORA_ROOT}/wan22-action-doggystyle-t2v-14b-high.safetensors"
-  download_if_missing \
-    "https://huggingface.co/wangkanai/wan22-fp8-t2v-loras-nsfw/resolve/main/loras/wan/wan22-action-doggystyle-t2v-14b-low.safetensors" \
-    "${LORA_ROOT}/wan22-action-doggystyle-t2v-14b-low.safetensors"
-  download_if_missing \
-    "https://huggingface.co/wangkanai/wan22-fp8-t2v-loras-nsfw/resolve/main/loras/wan/wan22-action-orgasm-t2v-14b-high.safetensors" \
-    "${LORA_ROOT}/wan22-action-orgasm-t2v-14b-high.safetensors"
-  download_if_missing \
-    "https://huggingface.co/wangkanai/wan22-fp8-t2v-loras-nsfw/resolve/main/loras/wan/wan22-action-orgasm-t2v-14b-low.safetensors" \
-    "${LORA_ROOT}/wan22-action-orgasm-t2v-14b-low.safetensors"
-else
-  REQUIRED=(
-    "${MODEL_ROOT}/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors"
-    "${MODEL_ROOT}/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
-    "${MODEL_ROOT}/vae/wan_2.1_vae.safetensors"
-    "${MODEL_ROOT}/text_encoders/umt5_xxl_fp16.safetensors"
-    "${MODEL_ROOT}/clip_vision/clip_vision_h.safetensors"
-    "${LORA_ROOT}/masturbationv1dtwr-high-t2v-wan22.safetensors"
-    "${LORA_ROOT}/masturbationv1dtwr-low-t2v-wan22.safetensors"
-    "${LORA_ROOT}/wan22-action-missionary-pov-t2v-high.safetensors"
-    "${LORA_ROOT}/wan22-action-missionary-pov-t2v-low.safetensors"
-    "${LORA_ROOT}/wan22-action-doggystyle-t2v-14b-high.safetensors"
-    "${LORA_ROOT}/wan22-action-doggystyle-t2v-14b-low.safetensors"
-    "${LORA_ROOT}/wan22-action-orgasm-t2v-14b-high.safetensors"
-    "${LORA_ROOT}/wan22-action-orgasm-t2v-14b-low.safetensors"
-  )
-  MISSING=0
-  for f in "${REQUIRED[@]}"; do
-    if ! model_valid "$f"; then
-      MISSING=1
-      break
-    fi
-  done
 
-  if [ "$MISSING" -eq 1 ]; then
-    echo "NOVA_SKIP_MODEL_DOWNLOAD=1 set, but required models are missing. Downloading anyway…"
-    WAN_BASE="https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files"
-    WAN_BASE_21="https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files"
-
-    download_if_missing \
-      "${WAN_BASE}/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors" \
-      "${MODEL_ROOT}/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors"
-    download_if_missing \
-      "${WAN_BASE}/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors" \
-      "${MODEL_ROOT}/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
-    download_if_missing \
-      "${WAN_BASE_21}/vae/wan_2.1_vae.safetensors" \
-      "${MODEL_ROOT}/vae/wan_2.1_vae.safetensors"
-    download_if_missing \
-      "${WAN_BASE_21}/text_encoders/umt5_xxl_fp16.safetensors" \
-      "${MODEL_ROOT}/text_encoders/umt5_xxl_fp16.safetensors"
-    download_if_missing \
-      "${WAN_BASE_21}/clip_vision/clip_vision_h.safetensors" \
-      "${MODEL_ROOT}/clip_vision/clip_vision_h.safetensors"
-  else
-    echo "Skipping model downloads (NOVA_SKIP_MODEL_DOWNLOAD=1 and all required models present)."
+mkdir -p /comfyui/input /comfyui/output
+python3 -u /comfyui/main.py --listen 0.0.0.0 --port 8188 --disable-auto-launch &
+COMFY_PID=$!
+for ((i=0; i<300; i++)); do
+  if ! kill -0 "$COMFY_PID" 2>/dev/null; then
+    echo "ComfyUI exited during startup" >&2
+    exit 1
   fi
-fi
-
-mkdir -p /comfyui/input
-mkdir -p /comfyui/output
-
-# Start ComfyUI, then your handler. If you want handler to be PID1, swap to use 'exec'.
-python3 /comfyui/main.py --listen 0.0.0.0 --port 8188 --disable-auto-launch &
-python3 -u /app/handler.py
+  if curl -fsS --max-time 2 http://127.0.0.1:8188/system_stats >/dev/null 2>&1; then
+    echo "ComfyUI ready; starting handler"
+    exec python3 -u /app/handler.py
+  fi
+  sleep 1
+done
+echo "ComfyUI readiness timeout" >&2
+exit 1
