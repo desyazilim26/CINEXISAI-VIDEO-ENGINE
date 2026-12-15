@@ -22,7 +22,7 @@ def wait_for_comfyui(timeout=COMFY_START_TIMEOUT):
     start = time.time()
     while time.time() - start < timeout:
         try:
-            requests.get(f"{COMFY_URL}/system_stats", timeout=3)
+            requests.get(f"{COMFY_URL}/system_stats", timeout=3).raise_for_status()
             return
         except Exception:
             time.sleep(1)
@@ -229,6 +229,7 @@ def handler(job):
         workflow["575"]["inputs"]["value"] = split_step
 
     # Force VAE tiling for larger generations to avoid OOM/blur
+    width, height = mapping["__WIDTH__"], mapping["__HEIGHT__"]
     if width * height > 480 * 832:
         print("Enabling VAE tiling for high-res generation")
         for node_id in ("130", "612"):
