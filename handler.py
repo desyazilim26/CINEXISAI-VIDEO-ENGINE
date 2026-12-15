@@ -216,8 +216,10 @@ def handler(job):
                 inputs["attention_mode"] = "sdpa"
 
     mapping = build_mapping(inp, image_filename)
-    workflow = replace_tokens(workflow, mapping)
+    width = int(mapping["__WIDTH__"])
+    height = int(mapping["__HEIGHT__"])
     workflow = switch_to_t2v_node(workflow)
+    workflow = replace_tokens(workflow, mapping)
 
     # Dynamic High/Low Noise Split (approx 40% of steps)
     # Node 575 controls the end_step for High Noise and start_step for Low Noise
