@@ -1,8 +1,10 @@
 #!/bin/bash
 set -Eeuo pipefail
+exec > >(tee -a /tmp/cinexis-startup.log) 2>&1
+export PYTHONUNBUFFERED=1
 
 # Error trap
-trap 'echo "❌ Error on line $LINENO. Command exited with status $?"' ERR
+trap 'rc=$?; echo "STARTUP ERROR: line $LINENO status $rc" >&2' ERR
 
 echo "🚀 Starting T2V entrypoint script..."
 
@@ -70,8 +72,9 @@ download_if_missing() {
     return 0
   fi
   echo "Repairing or downloading $(basename "$dest")"
+  df -h "$(dirname "$MODEL_ROOT")" || true
   mkdir -p "$(dirname "$dest")"
-  rm -f -- "$dest" "$tmp"
+  rm -f -- "$tmp"
   curl -L --fail --retry 8 --retry-delay 5 --retry-connrefused --output "$tmp" "$url"
   model_valid "$tmp" || { rm -f -- "$tmp"; return 1; }
   mv -f -- "$tmp" "$dest"
@@ -97,6 +100,7 @@ download_if_missing() {
     "${MODEL_ROOT}/clip_vision/clip_vision_h.safetensors"
 
 
+echo "Model checks completed; starting ComfyUI"
 mkdir -p /comfyui/input /comfyui/output
 python3 -u /comfyui/main.py --listen 0.0.0.0 --port 8188 --disable-auto-launch &
 COMFY_PID=$!
