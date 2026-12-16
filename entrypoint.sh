@@ -4,7 +4,12 @@ exec > >(tee -a /tmp/cinexis-startup.log) 2>&1
 export PYTHONUNBUFFERED=1
 
 # Error trap
-trap 'rc=$?; echo "STARTUP ERROR: line $LINENO status $rc" >&2' ERR
+trap 'rc=$?; echo "STARTUP ERROR: line $LINENO status $rc command: $BASH_COMMAND" >&2' ERR
+trap 'rc=$?; echo "STARTUP EXIT: status $rc" >&2' EXIT
+echo "Startup diagnostics: Python version"
+python3 --version
+echo "Checking handler dependencies"
+python3 -c 'import requests, runpod, safetensors; print("Handler dependencies OK", flush=True)'
 
 echo "🚀 Starting T2V entrypoint script..."
 
@@ -96,11 +101,13 @@ COMFY_PID=$!
 for ((i=0; i<300; i++)); do
   if ! kill -0 "$COMFY_PID" 2>/dev/null; then
     echo "ComfyUI exited during startup" >&2
+    wait "$COMFY_PID" || { rc=$?; echo "ComfyUI exit status: $rc" >&2; exit "$rc"; }
     exit 1
   fi
   if curl -fsS --max-time 2 http://127.0.0.1:8188/system_stats >/dev/null 2>&1; then
     echo "ComfyUI ready; starting handler"
-    exec python3 -u /app/handler.py
+    python3 -u /app/handler.py
+    exit 0
   fi
   sleep 1
 done
