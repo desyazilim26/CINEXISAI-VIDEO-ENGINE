@@ -11,42 +11,29 @@ echo "🚀 Starting T2V entrypoint script..."
 MODEL_ROOT="/comfyui/models"
 LORA_ROOT="/comfyui/models/loras"
 
-# Wire shared storage safely (prefer volume when present)
+# Preserve shared storage; change only container-local model links.
 if [ -d /runpod-volume ]; then
-  mkdir -p /runpod-volume/models /runpod-volume/loras
   MODEL_ROOT="/runpod-volume/models"
-  LORA_ROOT="/runpod-volume/loras"
-
-  # Point ComfyUI to the volume-backed models so loaders see the files
-  if [ -e /comfyui/models ] && [ ! -L /comfyui/models ]; then
-    mv /comfyui/models "/comfyui/models.local.$(date +%s)"
-  fi
-  ln -sfnT "$MODEL_ROOT" /comfyui/models
-
-  if [ -e /comfyui/models/loras ] && [ ! -L /comfyui/models/loras ]; then
-    mv /comfyui/models/loras "/comfyui/models/loras.local.$(date +%s)"
-  fi
-  ln -sfnT "$LORA_ROOT" /comfyui/models/loras
-
 elif [ -d /workspace ]; then
-  # Some RunPod templates mount the volume at /workspace; normalize to expected path
-  mkdir -p /workspace/models /workspace/loras
   MODEL_ROOT="/workspace/models"
-  LORA_ROOT="/workspace/loras"
-  ln -sfnT /workspace /runpod-volume
-
-  if [ -e /comfyui/models ] && [ ! -L /comfyui/models ]; then
-    mv /comfyui/models "/comfyui/models.local.$(date +%s)"
+fi
+mkdir -p "$MODEL_ROOT"
+if [ "$MODEL_ROOT" != "/comfyui/models" ]; then
+  if [ -d /comfyui/models ] && [ ! -L /comfyui/models ]; then
+    backup=$(mktemp -d /comfyui/models.local.XXXXXXXX)
+    mv /comfyui/models "$backup/models"
   fi
   ln -sfnT "$MODEL_ROOT" /comfyui/models
-
-  if [ -e /comfyui/models/loras ] && [ ! -L /comfyui/models/loras ]; then
-    mv /comfyui/models/loras "/comfyui/models/loras.local.$(date +%s)"
-  fi
-  ln -sfnT "$LORA_ROOT" /comfyui/models/loras
-else
-  mkdir -p "$MODEL_ROOT" "$LORA_ROOT"
 fi
+if [ ! -e "$MODEL_ROOT/loras" ] && [ ! -L "$MODEL_ROOT/loras" ]; then
+  if [ "$MODEL_ROOT" != "/comfyui/models" ] && [ -d "$(dirname "$MODEL_ROOT")/loras" ]; then
+    ln -sT "$(dirname "$MODEL_ROOT")/loras" "$MODEL_ROOT/loras" || [ -d "$MODEL_ROOT/loras" ]
+  else
+    mkdir -p "$MODEL_ROOT/loras"
+  fi
+fi
+[ -d "$MODEL_ROOT/loras" ] || { echo "Invalid LoRA directory or link" >&2; exit 1; }
+echo "Model root: $MODEL_ROOT"
 
 model_valid() {
   [ -s "$1" ] || return 1
