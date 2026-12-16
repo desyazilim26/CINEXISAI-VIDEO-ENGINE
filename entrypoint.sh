@@ -92,6 +92,19 @@ download_if_missing() {
     "${MODEL_ROOT}/clip_vision/clip_vision_h.safetensors"
 
 
+# Test image only: serialize I2V downloads and never remove existing T2V files.
+(
+  flock -x 9
+  for noise in high low; do
+    name="wan2.2_i2v_${noise}_noise_14B_fp8_scaled.safetensors"
+    dest="$MODEL_ROOT/diffusion_models/$name"
+    if ! model_valid "$dest"; then
+      free=$(df -PB1 "$MODEL_ROOT" | awk 'NR==2 {print $4}')
+      [ "$free" -ge 18000000000 ] || { echo "I2V: insufficient free storage (need 18 GB per missing model)" >&2; exit 1; }
+      download_if_missing "$WAN_BASE/diffusion_models/$name" "$dest"
+    fi
+  done
+) 9>"$MODEL_ROOT/.cinexis-i2v.lock"
 echo "Model checks completed; starting ComfyUI"
 mkdir -p /comfyui/input /comfyui/output
 python3 -u /comfyui/main.py --listen 0.0.0.0 --port 8188 --disable-auto-launch &

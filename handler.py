@@ -191,6 +191,15 @@ def handler(job):
 
     wait_for_comfyui()
 
+    mode = inp.get("mode", "i2v" if inp.get("image_base64") or inp.get("image_url") or inp.get("image_path") else "t2v")
+    if mode not in ("t2v", "i2v"):
+        return {"error": "Invalid mode"}
+    if mode == "i2v" and not inp.get("image_base64"):
+        return {"error": "I2V requires image_base64"}
+    if mode == "i2v":
+        inp = dict(inp)
+        inp.pop("image_path", None)
+        inp.pop("image_url", None)
     # T2V endpoint: image is optional; ensure a placeholder exists to keep loaders happy
     image_filename = save_input_image(inp)
     if not image_filename:
@@ -205,7 +214,7 @@ def handler(job):
                 f.write(png_bytes)
         image_filename = os.path.basename(placeholder)
 
-    with open(WORKFLOW_PATH, "r") as f:
+    with open("/app/workflows/wan22_i2v_api.json" if mode == "i2v" else WORKFLOW_PATH, "r") as f:
         workflow = json.load(f)
 
     # Force attention_mode to 'sdpa' to support non-H100 GPUs (e.g. A100/L40)
@@ -219,7 +228,16 @@ def handler(job):
     mapping = build_mapping(inp, image_filename)
     width = int(mapping["__WIDTH__"])
     height = int(mapping["__HEIGHT__"])
-    workflow = switch_to_t2v_node(workflow)
+    if mode == "t2v":
+        workflow = switch_to_t2v_node(workflow)
+    else:
+        if width % 16 or height % 16 or width * height > 480 * 832 or min(width,height) < 256:
+            return {"error": "I2V test resolution must be divisible by 16 and at most 399360 pixels"}
+        if mapping["__LENGTH__"] not in (33, 81) or not 4 <= mapping["__STEPS__"] <= 40:
+            return {"error": "I2V test supports 33 or 81 frames and 4-40 steps"}
+        mapping["__SPLIT__"] = max(1, int(mapping["__STEPS__"] * 0.5))
+        mapping["__CFG__"] = float(inp.get("cfg", 3.5))
+        print("I2V native workflow selected")
     workflow = replace_tokens(workflow, mapping)
 
     # Dynamic High/Low Noise Split (approx 40% of steps)
@@ -247,7 +265,7 @@ def handler(job):
         resp.raise_for_status()
         prompt_id = resp.json()["prompt_id"]
     except requests.exceptions.RequestException as exc:
-        return {"error": f"Failed to submit prompt to ComfyUI: {exc}"}
+        return {"error": f"Failed to submit prompt to ComfyUI: {exc}; {resp.text[:2000] if exc.response is not None else ''}"}
 
     start = time.time()
     while time.time() - start < 1800:
@@ -262,7 +280,7 @@ def handler(job):
             return {"error": f"Failed while polling ComfyUI: {exc}"}
         if prompt_id in hist:
             out_path = get_output_file(hist[prompt_id])
-            if out_path:
+            if out_path and out_path.lower().endswith(".mp4"):
                 with open(out_path, "rb") as f:
                     data = base64.b64encode(f.read()).decode("utf-8")
                 return {"video": f"data:video/mp4;base64,{data}"}
