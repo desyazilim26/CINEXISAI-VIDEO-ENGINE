@@ -1,7 +1,8 @@
 FROM --platform=linux/amd64 nvidia/cuda:12.4.1-runtime-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PIP_CONSTRAINT=/opt/cinexis-constraints.txt
 
 # System dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -13,6 +14,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /comfyui
 RUN git clone https://github.com/comfyanonymous/ComfyUI.git . \
     && git checkout acbf08c
+
+# Preserve core dependency versions across every pip invocation
+RUN printf "%s\n" "torch==2.6.0+cu124" "torchvision==0.21.0+cu124" "torchaudio==2.6.0+cu124" "numpy<2" "sageattention==1.0.6" > /opt/cinexis-constraints.txt
 
 # PyTorch CUDA 12.4
 RUN pip3 install torch==2.6.0+cu124 torchvision==0.21.0+cu124 torchaudio==2.6.0+cu124 \
@@ -58,11 +62,11 @@ RUN for NODE in /comfyui/custom_nodes/*/requirements.txt; do \
 # Application
 WORKDIR /app
 COPY requirements.txt .
-RUN pip3 install -r requirements.txt
+RUN pip3 install -r requirements.txt && pip3 check
 
 COPY . .
 
 # Entrypoint
-RUN chmod +x /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh && bash -n /app/entrypoint.sh && python3 -m py_compile /app/handler.py
 
 CMD ["/app/entrypoint.sh"]
