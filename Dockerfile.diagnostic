@@ -1,0 +1,4 @@
+FROM ghcr.io/desyazilim26/cinexisai-video-engine@sha256:84aea4edb4fff0aea61c4daffcf268a9dad0a33c1c217976ecd7f5e71378c5fe
+COPY diagnostic.py /app/diagnostic.py
+ENTRYPOINT []
+CMD ["python3","-u","/app/diagnostic.py"]
