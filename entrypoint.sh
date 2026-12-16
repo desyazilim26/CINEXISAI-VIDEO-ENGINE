@@ -66,16 +66,18 @@ PY
 download_if_missing() {
   local url="$1"
   local dest="$2"
-  local tmp="${dest}.part"
+  local tmp
+  mkdir -p "$(dirname "$dest")"
+  tmp=$(mktemp "${dest}.part.XXXXXXXX")
   if model_valid "$dest"; then
     echo "Verified $(basename "$dest")"
+    rm -f -- "$tmp"
     return 0
   fi
   echo "Repairing or downloading $(basename "$dest")"
   df -h "$(dirname "$MODEL_ROOT")" || true
   mkdir -p "$(dirname "$dest")"
-  rm -f -- "$tmp"
-  curl -L --fail --retry 8 --retry-delay 5 --retry-connrefused --output "$tmp" "$url"
+  curl -L --fail --retry 8 --retry-delay 5 --retry-connrefused --output "$tmp" "$url" || { rm -f -- "$tmp"; return 1; }
   model_valid "$tmp" || { rm -f -- "$tmp"; return 1; }
   mv -f -- "$tmp" "$dest"
 }
