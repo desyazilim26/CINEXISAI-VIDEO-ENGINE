@@ -29,6 +29,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: Dockerfile.diagnostic
           push: true
           platforms: linux/amd64
-          tags: ghcr.io/desyazilim26/cinexisai-video-engine:repair-startup
+          tags: ghcr.io/desyazilim26/cinexisai-video-engine:diagnostic-startup
