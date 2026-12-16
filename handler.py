@@ -22,7 +22,8 @@ def wait_for_comfyui(timeout=COMFY_START_TIMEOUT):
     start = time.time()
     while time.time() - start < timeout:
         try:
-            requests.get(f"{COMFY_URL}/system_stats", timeout=3)
+            response = requests.get(f"{COMFY_URL}/system_stats", timeout=3)
+            response.raise_for_status()
             return
         except Exception:
             time.sleep(1)
