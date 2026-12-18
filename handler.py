@@ -5,6 +5,7 @@ print("[TI2V] handler imported and starting…")
 import json
 import os
 import shutil
+import subprocess
 import time
 import uuid
 
@@ -200,6 +201,10 @@ def handler(job):
         inp = dict(inp)
         inp.pop("image_path", None)
         inp.pop("image_url", None)
+    else:
+        inp = dict(inp)
+        for key in ("image_path", "image_url", "image_base64"):
+            inp.pop(key, None)
     # T2V endpoint: image is optional; ensure a placeholder exists to keep loaders happy
     image_filename = save_input_image(inp)
     if not image_filename:
@@ -237,7 +242,11 @@ def handler(job):
             return {"error": "I2V test supports 33 or 81 frames and 4-40 steps"}
         mapping["__SPLIT__"] = max(1, int(mapping["__STEPS__"] * 0.5))
         mapping["__CFG__"] = float(inp.get("cfg", 3.5))
-        print("I2V native workflow selected")
+        print("I2V native workflow selected", flush=True)
+        try:
+            subprocess.run(["bash", "-c", '# Test image only: serialize I2V downloads and never remove existing T2V files.\n(\n  flock -x 9\n  for noise in high low; do\n    name="wan2.2_i2v_${noise}_noise_14B_fp8_scaled.safetensors"\n    dest="$MODEL_ROOT/diffusion_models/$name"\n    if ! model_valid "$dest"; then\n      free=$(df -PB1 "$MODEL_ROOT" | awk \'NR==2 {print $4}\')\n      [ "$free" -ge 18000000000 ] || { echo "I2V: insufficient free storage (need 18 GB per missing model)" >&2; exit 1; }\n      download_if_missing "$WAN_BASE/diffusion_models/$name" "$dest"\n    fi\n  done\n) 9>"$MODEL_ROOT/.cinexis-i2v.lock"\n' ], check=True, timeout=1500)
+        except (subprocess.SubprocessError, OSError) as exc:
+            return {"error": f"I2V model preparation failed: {exc}"}
     workflow = replace_tokens(workflow, mapping)
 
     # Dynamic High/Low Noise Split (approx 40% of steps)
@@ -279,6 +288,10 @@ def handler(job):
         except (requests.exceptions.RequestException, ValueError) as exc:
             return {"error": f"Failed while polling ComfyUI: {exc}"}
         if prompt_id in hist:
+            status = hist[prompt_id].get("status", {})
+            if status.get("status_str") == "error":
+                print(f"ComfyUI execution error: {status}", flush=True)
+                return {"error": "ComfyUI execution failed; see worker logs"}
             out_path = get_output_file(hist[prompt_id])
             if out_path and out_path.lower().endswith(".mp4"):
                 with open(out_path, "rb") as f:
