@@ -82,7 +82,7 @@
     "class_type": "ModelSamplingSD3",
     "inputs": {
       "model": [
-        "1",
+        "15",
         0
       ],
       "shift": 5.0
@@ -92,7 +92,7 @@
     "class_type": "ModelSamplingSD3",
     "inputs": {
       "model": [
-        "2",
+        "16",
         0
       ],
       "shift": 5.0
@@ -119,12 +119,12 @@
       ],
       "add_noise": "enable",
       "noise_seed": "__SEED__",
-      "steps": "__STEPS__",
-      "cfg": "__CFG__",
+      "steps": 4,
+      "cfg": 1.0,
       "sampler_name": "euler",
       "scheduler": "simple",
       "start_at_step": 0,
-      "end_at_step": "__SPLIT__",
+      "end_at_step": 2,
       "return_with_leftover_noise": "enable"
     }
   },
@@ -149,11 +149,11 @@
       ],
       "add_noise": "disable",
       "noise_seed": "__SEED__",
-      "steps": "__STEPS__",
-      "cfg": "__CFG__",
+      "steps": 4,
+      "cfg": 1.0,
       "sampler_name": "euler",
       "scheduler": "simple",
-      "start_at_step": "__SPLIT__",
+      "start_at_step": 2,
       "end_at_step": 10000,
       "return_with_leftover_noise": "disable"
     }
@@ -188,6 +188,28 @@
       "trim_to_audio": false,
       "pingpong": false,
       "save_output": true
+    }
+  },
+  "15": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+      "strength_model": 1.0
+    }
+  },
+  "16": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+      "strength_model": 1.0
     }
   }
 }
