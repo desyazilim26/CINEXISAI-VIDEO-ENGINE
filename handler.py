@@ -97,7 +97,7 @@ def build_mapping(inp, image_filename):
     height = int(ms.get("height", inp.get("height", 832)))
     length = int(ms.get("length", inp.get("length", 81)))
     steps = int(ms.get("steps", inp.get("steps", 25)))
-    cfg = float(ms.get("cfg", inp.get("cfg", 2.0)))
+    cfg = float(ms.get("cfg", inp.get("cfg", 3.5)))
     seed = int(ms.get("seed", inp.get("seed", 42)))
     scheduler = ms.get("scheduler", inp.get("scheduler", "dpm++_sde"))
     context_overlap = int(ms.get("context_overlap", inp.get("context_overlap", 48)))
@@ -257,7 +257,7 @@ def handler(job):
     if "575" in workflow:
         # Get total steps from input or default
         total_steps = int(mapping.get("__STEPS__", 25))
-        split_step = int(total_steps * 0.4)
+        split_step = max(1, min(total_steps - 1, int(total_steps * 0.5)))
         print(f"Setting High/Low Noise split at step {split_step} (Total: {total_steps})")
         workflow["575"]["inputs"]["value"] = split_step
 
