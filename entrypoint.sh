@@ -92,6 +92,15 @@ download_if_missing() {
     "${MODEL_ROOT}/clip_vision/clip_vision_h.safetensors"
 
 
+# Fast I2V adapters; preserve all existing models.
+(
+  flock -x 9
+  for noise in high low; do
+    name="wan2.2_i2v_lightx2v_4steps_lora_v1_${noise}_noise.safetensors"
+    download_if_missing "$WAN_BASE/loras/$name" "$MODEL_ROOT/loras/$name"
+  done
+) 9>"$MODEL_ROOT/.cinexis-fast-lora.lock"
+
 export MODEL_ROOT WAN_BASE
 export -f model_valid download_if_missing
 echo "Model checks completed; starting ComfyUI"

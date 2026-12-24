@@ -241,7 +241,10 @@ def handler(job):
         if mapping["__LENGTH__"] not in (33, 81) or not 4 <= mapping["__STEPS__"] <= 40:
             return {"error": "I2V test supports 33 or 81 frames and 4-40 steps"}
         mapping["__SPLIT__"] = max(1, int(mapping["__STEPS__"] * 0.5))
-        mapping["__CFG__"] = float(inp.get("cfg", 3.5))
+        mapping["__CFG__"] = 1.0
+        mapping["__STEPS__"] = 4
+        mapping["__SPLIT__"] = 2
+        print("FAST I2V: LightX2V 4 steps, CFG 1.0", flush=True)
         print("I2V native workflow selected", flush=True)
         try:
             subprocess.run(["bash", "-c", '# Test image only: serialize I2V downloads and never remove existing T2V files.\n(\n  flock -x 9\n  for noise in high low; do\n    name="wan2.2_i2v_${noise}_noise_14B_fp8_scaled.safetensors"\n    dest="$MODEL_ROOT/diffusion_models/$name"\n    if ! model_valid "$dest"; then\n      free=$(df -PB1 "$MODEL_ROOT" | awk \'NR==2 {print $4}\')\n      [ "$free" -ge 18000000000 ] || { echo "I2V: insufficient free storage (need 18 GB per missing model)" >&2; exit 1; }\n      download_if_missing "$WAN_BASE/diffusion_models/$name" "$dest"\n    fi\n  done\n) 9>"$MODEL_ROOT/.cinexis-i2v.lock"\n' ], check=True, timeout=1500)
