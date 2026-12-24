@@ -32,4 +32,4 @@ jobs:
           file: Dockerfile
           push: true
           platforms: linux/amd64
-          tags: ghcr.io/desyazilim26/cinexisai-video-engine:t2v-quality-v2
+          tags: ghcr.io/desyazilim26/cinexisai-video-engine:t2v-quality-v3
