@@ -138,7 +138,7 @@
         "570",
         0
       ],
-      "shift": 9.0,
+      "shift": 5.0,
       "seed": "__SEED__",
       "force_offload": true,
       "scheduler": "__SCHEDULER__",
@@ -228,8 +228,8 @@
         "569",
         0
       ],
-      "cfg": 1.0,
-      "shift": 9.0,
+      "cfg": 3.5,
+      "shift": 5.0,
       "seed": "__SEED__",
       "force_offload": true,
       "scheduler": "__SCHEDULER__",
